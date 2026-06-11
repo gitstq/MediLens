@@ -1,0 +1,1096 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediLens 医镜 - 智能医疗文本分析</title>
+    <style>
+        /* ============================================================
+               全局重置与基础样式
+            ============================================================ */
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+        :root {
+            --primary: #0d9488;
+            --primary-light: #14b8a6;
+            --primary-dark: #0f766e;
+            --primary-bg: #f0fdfa;
+            --accent: #0284c7;
+            --accent-light: #38bdf8;
+            --gray-50: #f8fafc;
+            --gray-100: #f1f5f9;
+            --gray-200: #e2e8f0;
+            --gray-300: #cbd5e1;
+            --gray-400: #94a3b8;
+            --gray-500: #64748b;
+            --gray-600: #475569;
+            --gray-700: #334155;
+            --gray-800: #1e293b;
+            --gray-900: #0f172a;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --info: #3b82f6;
+            --shadow-sm: 0 1px 2px rgba(0,0,0,0.05);
+            --shadow: 0 1px 3px rgba(0,0,0,0.1), 0 1px 2px rgba(0,0,0,0.06);
+            --shadow-md: 0 4px 6px rgba(0,0,0,0.07), 0 2px 4px rgba(0,0,0,0.06);
+            --shadow-lg: 0 10px 15px rgba(0,0,0,0.1), 0 4px 6px rgba(0,0,0,0.05);
+            --radius: 8px;
+            --radius-lg: 12px;
+            --transition: 0.2s ease;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+            background: linear-gradient(135deg, #f0fdfa 0%, #ecfeff 50%, #f0f9ff 100%);
+            color: var(--gray-800);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+
+        /* ============================================================
+               布局
+            ============================================================ */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        /* ============================================================
+               头部
+            ============================================================ */
+        header {
+            background: linear-gradient(135deg, var(--primary-dark) 0%, var(--primary) 50%, var(--primary-light) 100%);
+            color: white;
+            padding: 24px 0;
+            box-shadow: var(--shadow-lg);
+            position: relative;
+            overflow: hidden;
+        }
+        header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(255,255,255,0.05) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        header .container {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            z-index: 1;
+        }
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-icon {
+            width: 44px;
+            height: 44px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(255,255,255,0.25);
+        }
+        .logo-text {
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+        .logo-sub {
+            font-size: 13px;
+            opacity: 0.8;
+            font-weight: 400;
+        }
+        header nav {
+            display: flex;
+            gap: 16px;
+        }
+        header nav a {
+            color: rgba(255,255,255,0.85);
+            text-decoration: none;
+            font-size: 14px;
+            padding: 6px 14px;
+            border-radius: 6px;
+            transition: var(--transition);
+        }
+        header nav a:hover {
+            background: rgba(255,255,255,0.15);
+            color: white;
+        }
+
+        /* ============================================================
+               主内容
+            ============================================================ */
+        main {
+            padding: 32px 0 60px;
+        }
+
+        /* 介绍区域 */
+        .hero {
+            text-align: center;
+            padding: 20px 0 32px;
+        }
+        .hero h1 {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-900);
+            margin-bottom: 8px;
+        }
+        .hero h1 span {
+            color: var(--primary);
+        }
+        .hero p {
+            color: var(--gray-500);
+            font-size: 15px;
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* 功能卡片网格 */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 28px;
+        }
+        .feature-card {
+            background: white;
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: var(--shadow-sm);
+        }
+        .feature-card:hover {
+            border-color: var(--primary-light);
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+        .feature-card.active {
+            border-color: var(--primary);
+            background: var(--primary-bg);
+            box-shadow: 0 0 0 2px rgba(13,148,136,0.15);
+        }
+        .feature-card .icon {
+            font-size: 28px;
+            margin-bottom: 6px;
+        }
+        .feature-card .label {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-700);
+        }
+        .feature-card .desc {
+            font-size: 11px;
+            color: var(--gray-400);
+            margin-top: 2px;
+        }
+
+        /* 输入区 */
+        .input-section {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            padding: 24px;
+            margin-bottom: 24px;
+            border: 1px solid var(--gray-200);
+        }
+        .input-section label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: 8px;
+        }
+        .input-section textarea {
+            width: 100%;
+            min-height: 140px;
+            padding: 14px 16px;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius);
+            font-size: 14px;
+            line-height: 1.7;
+            font-family: inherit;
+            resize: vertical;
+            transition: var(--transition);
+            color: var(--gray-800);
+        }
+        .input-section textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(13,148,136,0.12);
+        }
+        .input-section textarea::placeholder {
+            color: var(--gray-400);
+        }
+
+        /* 操作按钮行 */
+        .action-row {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 16px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            padding: 10px 22px;
+            border: none;
+            border-radius: var(--radius);
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            font-family: inherit;
+        }
+        .btn:active {
+            transform: scale(0.97);
+        }
+        .btn:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) {
+            background: var(--primary-dark);
+        }
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        .btn-danger:hover:not(:disabled) {
+            background: #dc2626;
+        }
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+        .btn-warning:hover:not(:disabled) {
+            background: #d97706;
+        }
+        .btn-info {
+            background: var(--accent);
+            color: white;
+        }
+        .btn-info:hover:not(:disabled) {
+            background: #0369a1;
+        }
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        .btn-success:hover:not(:disabled) {
+            background: #059669;
+        }
+        .btn-outline {
+            background: transparent;
+            color: var(--gray-600);
+            border: 1px solid var(--gray-300);
+        }
+        .btn-outline:hover:not(:disabled) {
+            background: var(--gray-50);
+            border-color: var(--gray-400);
+        }
+
+        /* 加载指示器 */
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-top-color: white;
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* ============================================================
+               结果区域 - 标签页
+            ============================================================ */
+        .results-section {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow);
+            border: 1px solid var(--gray-200);
+            overflow: hidden;
+        }
+        .tabs {
+            display: flex;
+            border-bottom: 1px solid var(--gray-200);
+            background: var(--gray-50);
+            overflow-x: auto;
+        }
+        .tab {
+            padding: 12px 24px;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-500);
+            cursor: pointer;
+            border-bottom: 2px solid transparent;
+            transition: var(--transition);
+            white-space: nowrap;
+            user-select: none;
+        }
+        .tab:hover {
+            color: var(--gray-700);
+            background: rgba(13,148,136,0.04);
+        }
+        .tab.active {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+        .tab .badge {
+            display: inline-block;
+            margin-left: 6px;
+            padding: 1px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            background: var(--gray-200);
+            color: var(--gray-600);
+        }
+        .tab .badge.active-badge {
+            background: var(--primary);
+            color: white;
+        }
+
+        .tab-content {
+            padding: 24px;
+            min-height: 200px;
+        }
+        .tab-pane {
+            display: none;
+        }
+        .tab-pane.active {
+            display: block;
+        }
+
+        /* 结果卡片 */
+        .result-card {
+            background: var(--gray-50);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius);
+            padding: 16px;
+            margin-bottom: 16px;
+        }
+        .result-card:last-child {
+            margin-bottom: 0;
+        }
+        .result-card .card-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-600);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+        }
+        .result-card .card-value {
+            font-size: 15px;
+            color: var(--gray-800);
+        }
+        .result-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .result-table th {
+            text-align: left;
+            padding: 8px 10px;
+            background: var(--gray-100);
+            color: var(--gray-600);
+            font-weight: 600;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        .result-table td {
+            padding: 8px 10px;
+            border-bottom: 1px solid var(--gray-100);
+            color: var(--gray-700);
+        }
+        .result-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 风险标签 */
+        .risk-tag {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .risk-low { background: #d1fae5; color: #065f46; }
+        .risk-medium { background: #fef3c7; color: #92400e; }
+        .risk-high { background: #fee2e2; color: #991b1b; }
+
+        /* 置信度条 */
+        .confidence-bar {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .confidence-bar .bar-track {
+            flex: 1;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+        .confidence-bar .bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            background: var(--primary);
+            transition: width 0.5s ease;
+        }
+        .confidence-bar .bar-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-600);
+            min-width: 40px;
+            text-align: right;
+        }
+
+        /* 空状态 */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--gray-400);
+        }
+        .empty-state .empty-icon {
+            font-size: 48px;
+            margin-bottom: 12px;
+            opacity: 0.5;
+        }
+        .empty-state p {
+            font-size: 14px;
+        }
+
+        /* 错误状态 */
+        .error-state {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            border-radius: var(--radius);
+            padding: 16px;
+            color: #991b1b;
+        }
+        .error-state .error-title {
+            font-weight: 600;
+            margin-bottom: 4px;
+        }
+        .error-state .error-detail {
+            font-size: 13px;
+            opacity: 0.8;
+        }
+
+        /* 原始JSON */
+        .raw-json {
+            background: var(--gray-800);
+            color: #e2e8f0;
+            border-radius: var(--radius);
+            padding: 16px;
+            font-family: "SF Mono", "Fira Code", "Consolas", monospace;
+            font-size: 12px;
+            line-height: 1.6;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+
+        /* ============================================================
+               底部
+            ============================================================ */
+        footer {
+            text-align: center;
+            padding: 24px 0;
+            color: var(--gray-400);
+            font-size: 13px;
+            border-top: 1px solid var(--gray-200);
+            margin-top: 32px;
+        }
+
+        /* ============================================================
+               响应式
+            ============================================================ */
+        @media (max-width: 768px) {
+            header .container {
+                flex-direction: column;
+                gap: 12px;
+            }
+            header nav { display: none; }
+            .hero h1 { font-size: 22px; }
+            .feature-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+            .action-row .btn {
+                flex: 1;
+                justify-content: center;
+                font-size: 13px;
+                padding: 9px 14px;
+            }
+            .tabs { overflow-x: auto; }
+            .tab { padding: 10px 16px; font-size: 13px; }
+            .tab-content { padding: 16px; }
+        }
+        @media (max-width: 480px) {
+            .feature-grid {
+                grid-template-columns: 1fr 1fr;
+                gap: 8px;
+            }
+            .feature-card { padding: 12px 8px; }
+            .feature-card .icon { font-size: 22px; }
+            .feature-card .label { font-size: 12px; }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ============================================================
+     头部
+    ============================================================ -->
+<header>
+    <div class="container">
+        <div class="logo">
+            <div class="logo-icon">M</div>
+            <div>
+                <div class="logo-text">MediLens <span style="font-weight:400;opacity:0.8;">医镜</span></div>
+                <div class="logo-sub">智能医疗文本分析平台</div>
+            </div>
+        </div>
+        <nav>
+            <a href="/docs" target="_blank">API 文档</a>
+            <a href="/redoc" target="_blank">API 参考</a>
+        </nav>
+    </div>
+</header>
+
+<!-- ============================================================
+     主内容
+    ============================================================ -->
+<main>
+    <div class="container">
+
+        <!-- 介绍 -->
+        <div class="hero">
+            <h1>MediLens <span>医镜</span></h1>
+            <p>专业的医疗文本智能分析工具，支持实体识别、隐私检测、文本分类等功能</p>
+        </div>
+
+        <!-- 功能选择 -->
+        <div class="feature-grid" id="featureGrid">
+            <div class="feature-card active" data-action="analyze" onclick="selectFeature('analyze')">
+                <div class="icon">&#128269;</div>
+                <div class="label">分析文本</div>
+                <div class="desc">识别医学术语和实体</div>
+            </div>
+            <div class="feature-card" data-action="phi-detect" onclick="selectFeature('phi-detect')">
+                <div class="icon">&#128737;</div>
+                <div class="label">检测 PHI</div>
+                <div class="desc">发现受保护健康信息</div>
+            </div>
+            <div class="feature-card" data-action="classify" onclick="selectFeature('classify')">
+                <div class="icon">&#128202;</div>
+                <div class="label">文本分类</div>
+                <div class="desc">自动归类医疗文本</div>
+            </div>
+            <div class="feature-card" data-action="phi-deidentify" onclick="selectFeature('phi-deidentify')">
+                <div class="icon">&#128274;</div>
+                <div class="label">去标识化</div>
+                <div class="desc">脱敏处理敏感信息</div>
+            </div>
+            <div class="feature-card" data-action="batch" onclick="selectFeature('batch')">
+                <div class="icon">&#128190;</div>
+                <div class="label">批量处理</div>
+                <div class="desc">批量分析文本文件</div>
+            </div>
+        </div>
+
+        <!-- 输入区域 -->
+        <div class="input-section">
+            <label for="inputText">输入医疗文本</label>
+            <textarea id="inputText" placeholder="请在此输入或粘贴需要分析的医疗文本内容，例如：患者姓名：张三，性别：男，年龄：45岁。诊断：高血压病。处方：硝苯地平片 30mg 每日一次口服。">患者姓名：张三，性别：男，年龄：45岁。诊断：高血压病（3级，很高危组）。既往史：高血压病史5年，糖尿病史2年。处方：硝苯地平控释片 30mg 每日一次口服，盐酸二甲双胍片 0.5g 每日两次口服。</textarea>
+            <div class="action-row">
+                <button class="btn btn-primary" id="btnAnalyze" onclick="executeAction('analyze')">
+                    分析文本
+                </button>
+                <button class="btn btn-danger" onclick="executeAction('phi-detect')">
+                    检测 PHI
+                </button>
+                <button class="btn btn-success" onclick="executeAction('classify')">
+                    文本分类
+                </button>
+                <button class="btn btn-warning" onclick="executeAction('phi-deidentify')">
+                    去标识化
+                </button>
+                <button class="btn btn-outline" onclick="clearAll()">清空</button>
+            </div>
+        </div>
+
+        <!-- 结果展示区域 -->
+        <div class="results-section" id="resultsSection">
+            <div class="tabs" id="tabsContainer">
+                <div class="tab active" data-tab="analyze" onclick="switchTab('analyze')">
+                    分析结果 <span class="badge" id="badgeAnalyze">0</span>
+                </div>
+                <div class="tab" data-tab="phi-detect" onclick="switchTab('phi-detect')">
+                    PHI 检测 <span class="badge" id="badgePhi">0</span>
+                </div>
+                <div class="tab" data-tab="classify" onclick="switchTab('classify')">
+                    分类结果 <span class="badge" id="badgeClassify">0</span>
+                </div>
+                <div class="tab" data-tab="phi-deidentify" onclick="switchTab('phi-deidentify')">
+                    去标识化 <span class="badge" id="badgeDeid">0</span>
+                </div>
+                <div class="tab" data-tab="raw" onclick="switchTab('raw')">
+                    原始 JSON
+                </div>
+            </div>
+
+            <div class="tab-content">
+
+                <!-- 分析结果 -->
+                <div class="tab-pane active" id="pane-analyze">
+                    <div class="empty-state" id="emptyAnalyze">
+                        <div class="empty-icon">&#128269;</div>
+                        <p>点击"分析文本"按钮查看结果</p>
+                    </div>
+                    <div id="resultAnalyze" style="display:none;"></div>
+                </div>
+
+                <!-- PHI检测 -->
+                <div class="tab-pane" id="pane-phi-detect">
+                    <div class="empty-state" id="emptyPhi">
+                        <div class="empty-icon">&#128737;</div>
+                        <p>点击"检测 PHI"按钮查看结果</p>
+                    </div>
+                    <div id="resultPhi" style="display:none;"></div>
+                </div>
+
+                <!-- 分类结果 -->
+                <div class="tab-pane" id="pane-classify">
+                    <div class="empty-state" id="emptyClassify">
+                        <div class="empty-icon">&#128202;</div>
+                        <p>点击"文本分类"按钮查看结果</p>
+                    </div>
+                    <div id="resultClassify" style="display:none;"></div>
+                </div>
+
+                <!-- 去标识化 -->
+                <div class="tab-pane" id="pane-phi-deidentify">
+                    <div class="empty-state" id="emptyDeid">
+                        <div class="empty-icon">&#128274;</div>
+                        <p>点击"去标识化"按钮查看结果</p>
+                    </div>
+                    <div id="resultDeid" style="display:none;"></div>
+                </div>
+
+                <!-- 原始JSON -->
+                <div class="tab-pane" id="pane-raw">
+                    <div class="empty-state" id="emptyRaw">
+                        <div class="empty-icon">&#128196;</div>
+                        <p>执行操作后查看原始返回数据</p>
+                    </div>
+                    <div id="resultRaw" style="display:none;"></div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</main>
+
+<!-- ============================================================
+     底部
+    ============================================================ -->
+<footer>
+    <div class="container">
+        MediLens (医镜) &copy; 2026 &mdash; 智能医疗文本分析平台
+    </div>
+</footer>
+
+<!-- ============================================================
+     JavaScript
+    ============================================================ -->
+<script>
+(function() {
+    'use strict';
+
+    // ---- 状态 ----
+    const state = {
+        results: {
+            analyze: null,
+            'phi-detect': null,
+            classify: null,
+            'phi-deidentify': null,
+        },
+        currentFeature: 'analyze',
+        loading: false,
+    };
+
+    // ---- DOM 引用 ----
+    const inputText = document.getElementById('inputText');
+    const allBtns = document.querySelectorAll('.action-row .btn');
+
+    // ---- 工具函数 ----
+    function getText() {
+        return inputText.value.trim();
+    }
+
+    function showLoading(btn, loading) {
+        if (loading) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> 处理中...';
+        } else {
+            btn.disabled = false;
+            btn.innerHTML = btn.dataset.originalText || btn.textContent;
+        }
+    }
+
+    function setAllButtonsLoading(loading) {
+        allBtns.forEach(function(btn) {
+            if (!btn.dataset.originalText) {
+                btn.dataset.originalText = btn.textContent.trim();
+            }
+            if (loading) {
+                btn.disabled = true;
+            } else {
+                btn.disabled = false;
+            }
+        });
+    }
+
+    function updateBadge(tabName, count) {
+        var badge = document.getElementById('badge' + tabName.charAt(0).toUpperCase() + tabName.slice(1).replace(/-(\w)/g, function(m, c) { return c.toUpperCase(); }));
+        // Handle special cases
+        var badgeMap = {
+            'analyze': 'badgeAnalyze',
+            'phi-detect': 'badgePhi',
+            'classify': 'badgeClassify',
+            'phi-deidentify': 'badgeDeid',
+        };
+        var el = document.getElementById(badgeMap[tabName]);
+        if (el) {
+            el.textContent = count;
+            if (count > 0) {
+                el.classList.add('active-badge');
+            } else {
+                el.classList.remove('active-badge');
+            }
+        }
+    }
+
+    function showError(paneId, emptyId, resultId, message) {
+        document.getElementById(emptyId).style.display = 'none';
+        var container = document.getElementById(resultId);
+        container.style.display = 'block';
+        container.innerHTML = '<div class="error-state"><div class="error-title">请求失败</div><div class="error-detail">' + escapeHtml(message) + '</div></div>';
+    }
+
+    function escapeHtml(str) {
+        var div = document.createElement('div');
+        div.appendChild(document.createTextNode(str));
+        return div.innerHTML;
+    }
+
+    // ---- 选项卡切换 ----
+    window.switchTab = function(tabName) {
+        // 切换标签页高亮
+        document.querySelectorAll('.tabs .tab').forEach(function(t) {
+            t.classList.remove('active');
+        });
+        document.querySelector('.tabs .tab[data-tab="' + tabName + '"]').classList.add('active');
+
+        // 切换内容面板
+        document.querySelectorAll('.tab-pane').forEach(function(p) {
+            p.classList.remove('active');
+        });
+        document.getElementById('pane-' + tabName).classList.add('active');
+    };
+
+    // ---- 功能选择 ----
+    window.selectFeature = function(action) {
+        state.currentFeature = action;
+        document.querySelectorAll('.feature-card').forEach(function(c) {
+            c.classList.remove('active');
+        });
+        document.querySelector('.feature-card[data-action="' + action + '"]').classList.add('active');
+    };
+
+    // ---- 执行操作 ----
+    window.executeAction = function(action) {
+        var text = getText();
+        if (!text) {
+            alert('请输入医疗文本内容');
+            return;
+        }
+
+        var btn = null;
+        allBtns.forEach(function(b) {
+            if (b.textContent.indexOf(action === 'phi-detect' ? 'PHI' : action === 'phi-deidentify' ? '去标识化' : action === 'classify' ? '分类' : '分析') !== -1) {
+                btn = b;
+            }
+        });
+
+        setAllButtonsLoading(true);
+        state.loading = true;
+
+        // 显示对应的标签页
+        var resultTab = action;
+        window.switchTab(resultTab);
+
+        var promise = null;
+        var endpoint = null;
+        var body = null;
+
+        if (action === 'analyze') {
+            endpoint = '/analyze';
+            body = { text: text };
+            promise = fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+        } else if (action === 'phi-detect') {
+            endpoint = '/phi/detect';
+            body = { text: text };
+            promise = fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+        } else if (action === 'classify') {
+            endpoint = '/classify';
+            body = { text: text };
+            promise = fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+        } else if (action === 'phi-deidentify') {
+            endpoint = '/phi/deidentify';
+            body = { text: text, method: 'mask' };
+            promise = fetch(endpoint, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(body),
+            });
+        }
+
+        if (!promise) {
+            setAllButtonsLoading(false);
+            state.loading = false;
+            return;
+        }
+
+        promise
+            .then(function(resp) {
+                if (!resp.ok) {
+                    return resp.json().then(function(err) {
+                        throw new Error((err.detail || err.message || '请求失败') + ' (HTTP ' + resp.status + ')');
+                    }).catch(function(e) {
+                        if (e.message.indexOf('HTTP') !== -1) throw e;
+                        throw new Error('请求失败 (HTTP ' + resp.status + ')');
+                    });
+                }
+                return resp.json();
+            })
+            .then(function(data) {
+                state.results[action] = data;
+                renderResult(action, data);
+                updateBadge(action, data.entities ? data.entities.length : data.phi_count || data.replacements_count || 1);
+                renderRaw(data);
+                window.switchTab(action);
+            })
+            .catch(function(err) {
+                var paneMap = {
+                    'analyze': { pane: 'pane-analyze', empty: 'emptyAnalyze', result: 'resultAnalyze' },
+                    'phi-detect': { pane: 'pane-phi-detect', empty: 'emptyPhi', result: 'resultPhi' },
+                    'classify': { pane: 'pane-classify', empty: 'emptyClassify', result: 'resultClassify' },
+                    'phi-deidentify': { pane: 'pane-phi-deidentify', empty: 'emptyDeid', result: 'resultDeid' },
+                };
+                var p = paneMap[action];
+                showError(p.pane, p.empty, p.result, err.message);
+                renderRaw({ error: err.message });
+                window.switchTab('raw');
+            })
+            .finally(function() {
+                setAllButtonsLoading(false);
+                state.loading = false;
+            });
+    };
+
+    // ---- 渲染分析结果 ----
+    function renderAnalyze(data) {
+        var container = document.getElementById('resultAnalyze');
+        document.getElementById('emptyAnalyze').style.display = 'none';
+        container.style.display = 'block';
+
+        var html = '';
+        html += '<div class="result-card"><div class="card-title">分析摘要</div>';
+        html += '<div class="card-value">' + escapeHtml(data.summary || '') + '</div></div>';
+
+        if (data.entities && data.entities.length > 0) {
+            html += '<div class="result-card"><div class="card-title">识别到的实体 (' + data.entities.length + ')</div>';
+            html += '<table class="result-table"><thead><tr><th>实体</th><th>类型</th><th>位置</th></tr></thead><tbody>';
+            data.entities.forEach(function(ent) {
+                html += '<tr><td>' + escapeHtml(ent.text) + '</td><td>' + escapeHtml(ent.type) + '</td><td>' + ent.position + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+        } else {
+            html += '<div class="result-card"><div class="card-title">实体</div><div class="card-value" style="color:var(--gray-400);">未识别到医学术语</div></div>';
+        }
+
+        html += '<div class="result-card"><div class="card-title">模型</div><div class="card-value">' + escapeHtml(data.model || '-') + '</div></div>';
+        container.innerHTML = html;
+    }
+
+    // ---- 渲染PHI检测 ----
+    function renderPhi(data) {
+        var container = document.getElementById('resultPhi');
+        document.getElementById('emptyPhi').style.display = 'none';
+        container.style.display = 'block';
+
+        var riskClass = 'risk-' + (data.risk_level || 'low');
+        var html = '';
+        html += '<div class="result-card"><div class="card-title">PHI 检测概览</div>';
+        html += '<div class="card-value">';
+        html += '风险等级: <span class="risk-tag ' + riskClass + '">' + (data.risk_level ? data.risk_level.toUpperCase() : '未知') + '</span>';
+        html += ' &nbsp;|&nbsp; 检测到 <strong>' + (data.phi_count || 0) + '</strong> 项 PHI 信息';
+        html += '</div></div>';
+
+        if (data.phi_items && data.phi_items.length > 0) {
+            html += '<div class="result-card"><div class="card-title">PHI 详情</div>';
+            html += '<table class="result-table"><thead><tr><th>类别</th><th>匹配关键词</th></tr></thead><tbody>';
+            data.phi_items.forEach(function(item) {
+                html += '<tr><td>' + escapeHtml(item.category) + '</td><td>' + escapeHtml(item.matched) + '</td></tr>';
+            });
+            html += '</tbody></table></div>';
+        } else {
+            html += '<div class="result-card"><div class="card-title">PHI 详情</div><div class="card-value" style="color:var(--gray-400);">未检测到敏感信息</div></div>';
+        }
+        container.innerHTML = html;
+    }
+
+    // ---- 渲染分类 ----
+    function renderClassify(data) {
+        var container = document.getElementById('resultClassify');
+        document.getElementById('emptyClassify').style.display = 'none';
+        container.style.display = 'block';
+
+        var html = '';
+        html += '<div class="result-card"><div class="card-title">分类结果</div>';
+        html += '<div class="card-value">';
+        html += '主要分类: <strong>' + escapeHtml(data.classification || '未知') + '</strong>';
+        html += ' &nbsp;|&nbsp; 置信度: ';
+        html += '<div class="confidence-bar" style="display:inline-flex;width:200px;vertical-align:middle;">';
+        html += '<div class="bar-track"><div class="bar-fill" style="width:' + (data.confidence * 100) + '%;"></div></div>';
+        html += '<span class="bar-label">' + (data.confidence * 100).toFixed(0) + '%</span>';
+        html += '</div>';
+        html += '</div></div>';
+
+        if (data.categories && Object.keys(data.categories).length > 0) {
+            html += '<div class="result-card"><div class="card-title">分类详情</div>';
+            html += '<table class="result-table"><thead><tr><th>类别</th><th>置信度</th></tr></thead><tbody>';
+            var sorted = Object.entries(data.categories).sort(function(a, b) { return b[1] - a[1]; });
+            sorted.forEach(function(entry) {
+                var pct = (entry[1] * 100).toFixed(0);
+                html += '<tr><td>' + escapeHtml(entry[0]) + '</td><td>';
+                html += '<div class="confidence-bar"><div class="bar-track"><div class="bar-fill" style="width:' + pct + '%;"></div></div>';
+                html += '<span class="bar-label">' + pct + '%</span></div></td></tr>';
+            });
+            html += '</tbody></table></div>';
+        }
+        container.innerHTML = html;
+    }
+
+    // ---- 渲染去标识化 ----
+    function renderDeidentify(data) {
+        var container = document.getElementById('resultDeid');
+        document.getElementById('emptyDeid').style.display = 'none';
+        container.style.display = 'block';
+
+        var html = '';
+        html += '<div class="result-card"><div class="card-title">去标识化结果</div>';
+        html += '<div class="card-value">方法: <strong>' + escapeHtml(data.method || 'mask') + '</strong>';
+        html += ' &nbsp;|&nbsp; 替换数量: <strong>' + (data.replacements_count || 0) + '</strong></div></div>';
+
+        html += '<div class="result-card"><div class="card-title">原始文本</div>';
+        html += '<div class="card-value" style="background:var(--gray-100);padding:12px;border-radius:6px;font-size:13px;white-space:pre-wrap;">' + escapeHtml(data.original || '') + '</div></div>';
+
+        html += '<div class="result-card"><div class="card-title">脱敏后文本</div>';
+        html += '<div class="card-value" style="background:#fefce8;padding:12px;border-radius:6px;font-size:13px;white-space:pre-wrap;border:1px solid #fde68a;">' + escapeHtml(data.deidentified || '') + '</div></div>';
+
+        container.innerHTML = html;
+    }
+
+    // ---- 渲染原始JSON ----
+    function renderRaw(data) {
+        var container = document.getElementById('resultRaw');
+        document.getElementById('emptyRaw').style.display = 'none';
+        container.style.display = 'block';
+        container.innerHTML = '<div class="raw-json">' + escapeHtml(JSON.stringify(data, null, 2)) + '</div>';
+    }
+
+    // ---- 通用结果渲染 ----
+    function renderResult(action, data) {
+        switch (action) {
+            case 'analyze':
+                renderAnalyze(data);
+                break;
+            case 'phi-detect':
+                renderPhi(data);
+                break;
+            case 'classify':
+                renderClassify(data);
+                break;
+            case 'phi-deidentify':
+                renderDeidentify(data);
+                break;
+        }
+    }
+
+    // ---- 清空 ----
+    window.clearAll = function() {
+        inputText.value = '';
+        var actions = ['analyze', 'phi-detect', 'classify', 'phi-deidentify'];
+        actions.forEach(function(a) {
+            state.results[a] = null;
+            var paneMap = {
+                'analyze': { pane: 'pane-analyze', empty: 'emptyAnalyze', result: 'resultAnalyze' },
+                'phi-detect': { pane: 'pane-phi-detect', empty: 'emptyPhi', result: 'resultPhi' },
+                'classify': { pane: 'pane-classify', empty: 'emptyClassify', result: 'resultClassify' },
+                'phi-deidentify': { pane: 'pane-phi-deidentify', empty: 'emptyDeid', result: 'resultDeid' },
+            };
+            var p = paneMap[a];
+            document.getElementById(p.empty).style.display = 'block';
+            document.getElementById(p.result).style.display = 'none';
+            updateBadge(a, 0);
+        });
+        // 清空原始JSON
+        document.getElementById('emptyRaw').style.display = 'block';
+        document.getElementById('resultRaw').style.display = 'none';
+        window.switchTab('analyze');
+    };
+
+})();
+</script>
+</body>
+</html>
